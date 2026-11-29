@@ -1,6 +1,15 @@
 # User Authentication & Profile Management
 
-A responsive React application for user signup, login, and authenticated profile management. It connects to the companion Express API and MySQL database.
+A responsive React application for user signup, login, and authenticated profile management. It connects to the companion Express API and MySQL-compatible database.
+
+## Live application
+
+- **Frontend:** https://authentication-frontend-qoow.onrender.com
+- **Backend API:** https://authentication-backend-pldw.onrender.com
+- **API health check:** https://authentication-backend-pldw.onrender.com/api/health
+- **Backend repository:** https://github.com/ydvkundan2005/authentication-backend
+
+The frontend and backend are deployed separately. The frontend sends API requests to the backend; the backend connects to the hosted database.
 
 ## Tech stack
 
@@ -8,7 +17,7 @@ A responsive React application for user signup, login, and authenticated profile
 - Vite
 - Axios
 - Node.js and Express API
-- MySQL
+- MySQL-compatible database (TiDB Cloud in the deployed environment)
 
 ## Features
 
@@ -18,11 +27,11 @@ A responsive React application for user signup, login, and authenticated profile
 - View and update profile information
 - Delete account and log out
 - Protected dashboard route
-- Session token retained in browser session storage
+- JWT sent with protected API requests and retained in browser session storage
 
 ## Requirements
 
-- Node.js 20.19+ or 22.12+ (recommended: a current LTS release)
+- Node.js 20.19+ or 22.12+ (a current supported Node.js release is recommended)
 - npm
 - The backend API running locally or deployed
 
@@ -47,7 +56,7 @@ A responsive React application for user signup, login, and authenticated profile
    VITE_API_URL=http://localhost:5001/api
    ```
 
-   The application uses this URL by default when the variable is not set.
+   The application uses `http://localhost:5001/api` when this variable is not set. The URL must include the `/api` path.
 
 4. Start the development server:
 
@@ -56,6 +65,8 @@ A responsive React application for user signup, login, and authenticated profile
    ```
 
 5. Open the local URL printed by Vite (normally http://localhost:5173).
+
+For local development, start the backend separately and configure its `FRONTEND_URL` to allow `http://localhost:5173`. See the [backend setup instructions](https://github.com/ydvkundan2005/authentication-backend#local-setup).
 
 ## Available scripts
 
@@ -66,35 +77,45 @@ A responsive React application for user signup, login, and authenticated profile
 | `npm run preview` | Preview the production build locally |
 | `npm run lint` | Run ESLint |
 
-## Backend
+## Backend API
 
-The frontend expects the companion API to expose these routes under `/api`:
+The frontend expects these routes under the `/api` base path:
 
-- `POST /auth/signup`
-- `POST /auth/login`
-- `GET /users/profile`
-- `PUT /users/profile`
-- `DELETE /users/profile`
+| Method | Endpoint | Purpose |
+| --- | --- | --- |
+| POST | `/auth/signup` | Register an account |
+| POST | `/auth/login` | Authenticate and receive a JWT |
+| GET | `/users/profile` | Retrieve the authenticated user's profile |
+| PUT | `/users/profile` | Update the authenticated user's profile |
+| DELETE | `/users/profile` | Delete the authenticated user's account |
 
-Backend repository: https://github.com/ydvkundan2005/authentication-backend
+Protected requests send the JWT as a Bearer token in the `Authorization` header.
 
-For local development, the backend should be available at `http://localhost:5001` and allow the frontend origin `http://localhost:5173`.
+## Production deployment
 
-## Production build
+This project is deployed as a Render Static Site.
 
-Run:
+1. Set the build command to `npm install && npm run build` (or `npm run build` when dependencies are installed automatically).
+2. Set the publish directory to `dist`.
+3. Set the build environment variable `VITE_API_URL` to the deployed backend API base URL, including `/api`. For the current deployment, this is:
 
-```bash
-npm run lint
-npm run build
-```
+   ```text
+   https://authentication-backend-pldw.onrender.com/api
+   ```
 
-Deploy the generated `dist/` directory to a static hosting provider. Set `VITE_API_URL` to the deployed API base URL (including `/api`) in the hosting provider's build environment, then rebuild and deploy.
+4. Configure the static host to serve the frontend entry point for application routes (SPA fallback), so refreshing routes such as `/signup` does not return a host-level 404.
+5. Rebuild and deploy after changing build-time environment variables.
 
-Do not put database credentials, JWT secrets, or other private values in frontend environment variables. Vite exposes variables prefixed with `VITE_` to the browser.
+The backend must allow the deployed frontend origin through its `FRONTEND_URL` CORS setting.
 
 ## Security notes
 
-- Authentication is handled by the backend; do not trust client-side route protection as API authorization.
-- The API must verify the JWT and authorize profile operations for the authenticated account.
-- Never commit local `.env` files or private credentials.
+- Authentication and authorization are enforced by the backend; client-side route protection is not a substitute for API authorization.
+- The API verifies the JWT and uses the authenticated account ID for profile operations.
+- Never put database credentials, JWT secrets, or other private values in frontend environment variables. Vite exposes variables prefixed with `VITE_` to the browser.
+- Never commit local `.env` files or private credentials. The repository's `.gitignore` excludes them.
+- The deployed services may take a short time to respond after inactivity on a free hosting tier.
+
+## Related repository
+
+Backend source: https://github.com/ydvkundan2005/authentication-backend
